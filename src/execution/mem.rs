@@ -172,11 +172,21 @@ impl MemAddr {
     }
 
     /// Replaces all memory contents (used during restore).
+    ///
+    /// A shared memory copies `data` into the buffer reserved by [`MemAddr::new`]
+    /// instead of replacing it. `mem_grow` refuses to grow a shared memory past
+    /// that buffer's capacity, so a buffer sized to the checkpointed contents
+    /// would leave the restored guest unable to grow its memory.
     #[inline]
     pub fn set_data(&self, data: Vec<u8>) {
         // Safety: Single-threaded access, no overlapping borrows
         let mem = unsafe { &mut *self.mem_inst.get() };
-        mem.data = data;
+        if mem._type_.shared && data.len() <= mem.data.capacity() {
+            mem.data.clear();
+            mem.data.extend_from_slice(&data);
+        } else {
+            mem.data = data;
+        }
     }
 
     /// Copies len bytes from src to dest within memory.
