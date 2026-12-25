@@ -92,6 +92,9 @@ A `poll_oneoff` call without a socket goes to the adapter.
 
 - The available options are SO_REUSEADDR, SO_KEEPALIVE, SO_RCVBUF, SO_SNDBUF, SO_RCVTIMEO, SO_SNDTIMEO, and IP_TTL.
   Chiwawa returns `ENOPROTOOPT` for each other option.
+- wasi-libc has no SO_REUSEADDR for a UDP socket.
+  Chiwawa accepts the set call, and the call has no effect.
+  Thus a second socket cannot bind to the same port.
 - On an IPv6 socket, IP_TTL sets the hop limit.
 - wasi-libc has no receive flag and no send flag.
   Thus a call with a flag returns `ENOTSUP`, and a receive call does not report truncated data.

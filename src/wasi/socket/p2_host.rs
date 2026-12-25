@@ -538,10 +538,16 @@ impl Backend for WasiLibc {
                 return Err(WasiError::NoProtoOpt)
             }
         };
-        with_opt_name(opt, |level, name| {
+        let result = with_opt_name(opt, |level, name| {
             check(unsafe { setsockopt(socket, level, name, bytes.as_ptr(), len) })
         })
-        .map(drop)
+        .map(drop);
+        match (opt, result) {
+            // wasi-libc has no SO_REUSEADDR for a UDP socket. A guest that stops at this error
+            // cannot make the socket, thus the call succeeds and has no effect.
+            (SockOpt::ReuseAddr, Err(WasiError::NoProtoOpt)) => Ok(()),
+            (_, result) => result,
+        }
     }
     fn get_opt(fd: i32, opt: SockOpt) -> WasiResult<OptValue> {
         let socket = libc_socket(fd)?;
